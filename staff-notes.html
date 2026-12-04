@@ -2096,16 +2096,18 @@ function thRow(t, showStaff){
 }
 function viewThanks(){
   const all = thSorted(), periods = [...new Set([thCurPeriod()].concat(all.map(t => t.period)))].sort().reverse();
-  const per = S.thPer && periods.includes(S.thPer) ? S.thPer : thCurPeriod();
-  const list = all.filter(t => t.period === per), pending = all.filter(t => t.status !== '전달 완료').length;
-  const sel = el('select', { class:'cp', 'aria-label':'반기', style:'max-width:200px; height:34px;' }, periods.map(p => el('option', { value:p, text:p }))); sel.value = per;
+  const per = S.thPer && (S.thPer === '전체' || periods.includes(S.thPer)) ? S.thPer : '전체';   // 초기값은 전체
+  const isAll = per === '전체', mp = isAll ? thCurPeriod() : per;
+  const list = isAll ? all : all.filter(t => t.period === per), pending = all.filter(t => t.status !== '전달 완료').length;
+  const sel = el('select', { class:'cp', 'aria-label':'반기', style:'max-width:200px; height:34px;' }, ['전체'].concat(periods).map(p => el('option', { value:p, text:p }))); sel.value = per;
   sel.onchange = () => { S.thPer = sel.value; render(); };
-  const missing = S.staff.filter(s => s.active && !list.some(t => t.staff_id === s.id));
+  const missing = S.staff.filter(s => s.active && !all.some(t => t.period === mp && t.staff_id === s.id));
   return el('div', {}, el('div', { class:'card' }, el('h2', { text:'격려·감사카드' }),
     el('p', { class:'desc', text:'업무성과가 우수한 직원과 기피 업무를 훌륭히 수행한 직원에게 반기마다 보내는 카드의 대상·내용·전달 이력을 관리합니다. 전달 대기 ' + pending + '건은 "오늘 할 일"에 표시됩니다.' }),
     el('div', { class:'actions', style:'align-items:stretch;' }, sel, el('button', { class:'btn primary', type:'button', text:'+ 카드 등록', style:'height:34px; min-height:0; padding:0 16px; line-height:1;', onclick: () => openThModal(null) })),
-    list.length ? el('div', { class:'list', style:'margin-top:10px;' }, list.map(t => thRow(t, true))) : el('div', { class:'empty', text: per + ' 선정 내역이 없습니다.' })),
-    el('div', { class:'card' }, el('h2', { text: per + ' 미선정 직원' }), missing.length
+    el('div', { class:'hint', style:'margin-top:8px;', text: isAll ? `전체 ${list.length}건` : `${per} ${list.length}건` }),
+    list.length ? el('div', { class:'list', style:'margin-top:6px;' }, isAll ? periods.filter(pd => list.some(t => t.period === pd)).flatMap(pd => [el('div', { class:'msec', style:'margin:10px 0 4px;', text: pd + ' (' + list.filter(t => t.period === pd).length + '건)' }), ...list.filter(t => t.period === pd).map(t => thRow(t, true))]) : list.map(t => thRow(t, true))) : el('div', { class:'empty', text: (isAll ? '' : per + ' ') + '선정 내역이 없습니다.' })),
+    el('div', { class:'card' }, el('h2', { text: mp + ' 미선정 직원' }), missing.length
       ? el('div', { style:'display:flex; flex-wrap:wrap; gap:6px;' }, missing.map(s => el('button', { class:'btn sm', type:'button', text:`${s.name_masked || s.initials} ${s.rank_title || ''}`.trim(), title:'눌러서 카드 등록', onclick: () => openThModal(null, s.id) })))
       : el('div', { class:'hint', text:'모든 직원이 선정되었습니다.' }),
       el('div', { class:'hint', style:'margin-top:6px;', text:'선정 이력은 인사평가·인사상담 기록과 별도로 보관되며 지점장만 열람합니다.' })));
