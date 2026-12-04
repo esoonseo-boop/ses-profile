@@ -2081,11 +2081,11 @@ function openThModal(t, presetStaff, after){
 function thRow(t, showStaff){
   const s = staffById(t.staff_id) || {};
   return el('div', { class:'rowitem', style:'flex-wrap:wrap;' },
-    el('div', { class:'grow' },
+    el('div', { class:'grow', style:'flex:1 1 100%; min-width:0;' },
       el('div', { class:'t' }, showStaff ? `${s.name_masked || s.initials || '-'} ${s.rank_title || ''} ` : '', el('span', { class:'badge gray', text:t.category }), ' ', el('span', { class:'badge ' + thStBadge(t.status), text:t.status })),
       el('div', { class:'s', text: [t.period, t.sent_on ? '전달 ' + fmtD(t.sent_on) : ''].filter(Boolean).join(' · ') }),
-      t.body ? el('div', { class:'s', style:'white-space:pre-wrap;', text: t.body.length > 90 ? t.body.slice(0, 90) + '…' : t.body }) : null),
-    el('div', { style:'display:flex; gap:6px; flex-wrap:wrap;' },
+      t.body ? el('div', { class:'s', style:'white-space:pre-wrap; word-break:keep-all; margin-top:6px; line-height:1.6;', text: t.body }) : null),
+    el('div', { style:'display:flex; gap:6px; flex-wrap:wrap; flex:1 1 100%;' },
       el('button', { class:'btn sm', type:'button', text:'복사', onclick: () => thAskName(t, (n) => copyText(thText(t, n), '카드 내용을 복사했습니다.')) }),
       el('button', { class:'btn sm', type:'button', text:'출력', onclick: () => thAskName(t, (n) => thPrint(t, n)) }),
       t.status !== '전달 완료' ? el('button', { class:'btn sm', type:'button', text:'전달 완료', onclick: async () => { if (await thPatch(t, { status:'전달 완료', sent_on: t.sent_on || todayStr() })) { toast('전달 완료로 기록했습니다.'); render(); } } }) : null,
@@ -2098,12 +2098,12 @@ function viewThanks(){
   const all = thSorted(), periods = [...new Set([thCurPeriod()].concat(all.map(t => t.period)))].sort().reverse();
   const per = S.thPer && periods.includes(S.thPer) ? S.thPer : thCurPeriod();
   const list = all.filter(t => t.period === per), pending = all.filter(t => t.status !== '전달 완료').length;
-  const sel = el('select', { class:'cp', 'aria-label':'반기', style:'max-width:200px;' }, periods.map(p => el('option', { value:p, text:p }))); sel.value = per;
+  const sel = el('select', { class:'cp', 'aria-label':'반기', style:'max-width:200px; height:34px;' }, periods.map(p => el('option', { value:p, text:p }))); sel.value = per;
   sel.onchange = () => { S.thPer = sel.value; render(); };
   const missing = S.staff.filter(s => s.active && !list.some(t => t.staff_id === s.id));
   return el('div', {}, el('div', { class:'card' }, el('h2', { text:'격려·감사카드' }),
     el('p', { class:'desc', text:'업무성과가 우수한 직원과 기피 업무를 훌륭히 수행한 직원에게 반기마다 보내는 카드의 대상·내용·전달 이력을 관리합니다. 전달 대기 ' + pending + '건은 "오늘 할 일"에 표시됩니다.' }),
-    el('div', { class:'actions' }, sel, el('button', { class:'btn primary', type:'button', text:'+ 카드 등록', onclick: () => openThModal(null) })),
+    el('div', { class:'actions', style:'align-items:stretch;' }, sel, el('button', { class:'btn primary', type:'button', text:'+ 카드 등록', style:'height:34px; min-height:0; padding:0 16px; line-height:1;', onclick: () => openThModal(null) })),
     list.length ? el('div', { class:'list', style:'margin-top:10px;' }, list.map(t => thRow(t, true))) : el('div', { class:'empty', text: per + ' 선정 내역이 없습니다.' })),
     el('div', { class:'card' }, el('h2', { text: per + ' 미선정 직원' }), missing.length
       ? el('div', { style:'display:flex; flex-wrap:wrap; gap:6px;' }, missing.map(s => el('button', { class:'btn sm', type:'button', text:`${s.name_masked || s.initials} ${s.rank_title || ''}`.trim(), title:'눌러서 카드 등록', onclick: () => openThModal(null, s.id) })))
